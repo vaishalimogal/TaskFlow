@@ -1,0 +1,135 @@
+﻿<mat-sidenav-container class="shell-container">
+  <mat-sidenav mode="side" opened class="shell-sidenav">
+    <div class="shell-brand">
+      <mat-icon>check_circle</mat-icon>
+      <span>{{ appName }}</span>
+    </div>
+
+    <mat-nav-list>
+      @for (item of navItems; track item.path) {
+        <a mat-list-item [routerLink]="item.path" routerLinkActive="active-link">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="shell-content">
+    <mat-toolbar class="shell-toolbar">
+      <span class="toolbar-title">Workspace</span>
+      <span class="toolbar-spacer"></span>
+
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Open notifications"
+        [matMenuTriggerFor]="notificationsMenu"
+        #notificationsTrigger="matMenuTrigger"
+        (menuOpened)="loadNotifications()"
+      >
+        <mat-icon
+          [matBadge]="unreadCount() > 9 ? '9+' : unreadCount()"
+          [matBadgeHidden]="unreadCount() === 0"
+          matBadgeColor="warn"
+          matBadgeSize="small"
+          aria-hidden="false"
+        >
+          {{ unreadCount() > 0 ? 'notifications' : 'notifications_none' }}
+        </mat-icon>
+      </button>
+
+      <mat-menu #notificationsMenu="matMenu" xPosition="before" panelClass="notifications-menu-panel">
+        <div class="notifications-menu" (click)="$event.stopPropagation()">
+          <div class="notifications-menu-header">
+            <div>
+              <p class="notifications-menu-title">Notifications</p>
+              <p class="notifications-menu-subtitle">
+                {{ unreadCount() > 0 ? unreadCount() + ' unread' : 'You are all caught up' }}
+              </p>
+            </div>
+            <button
+              mat-button
+              type="button"
+              class="mark-all-button"
+              (click)="markAllRead(); $event.stopPropagation()"
+              [disabled]="markingAllRead() || unreadCount() === 0"
+            >
+              {{ markingAllRead() ? 'Marking...' : 'Mark all read' }}
+            </button>
+          </div>
+
+          <mat-divider></mat-divider>
+
+          @if (notificationsLoading()) {
+            <div class="notifications-state">
+              <mat-spinner diameter="24"></mat-spinner>
+              <span>Loading notifications.</span>
+            </div>
+          } @else if (notificationsError()) {
+            <div class="notifications-state notifications-state-error">
+              <p class="notifications-state-text">{{ notificationsError() }}</p>
+              <button mat-stroked-button type="button" (click)="loadNotifications(); $event.stopPropagation()">Try again</button>
+            </div>
+          } @else if (notifications().length === 0) {
+            <div class="notifications-state">
+              <mat-icon class="notifications-empty-icon">notifications_none</mat-icon>
+              <p class="notifications-state-text">No notifications yet.</p>
+            </div>
+          } @else {
+            <div class="notifications-list">
+              @for (notification of notifications(); track notification.id) {
+                <button
+                  type="button"
+                  class="notification-item"
+                  [class.notification-item-unread]="!notification.isRead"
+                  (click)="openNotification(notification); notificationsTrigger.closeMenu()"
+                >
+                  <span class="notification-indicator" [class.notification-indicator-unread]="!notification.isRead"></span>
+                  <span class="notification-copy">
+                    <span class="notification-title">{{ notification.title }}</span>
+                    <span class="notification-message">{{ notification.message }}</span>
+                    <span class="notification-time">{{ notification.createdAt | date: 'MMM d, h:mm a' }}</span>
+                  </span>
+                </button>
+              }
+            </div>
+          }
+
+          <mat-divider></mat-divider>
+
+          <div class="notifications-menu-footer">
+            <a mat-button routerLink="/notifications" class="view-all-link" (click)="notificationsTrigger.closeMenu()">View all notifications</a>
+          </div>
+        </div>
+      </mat-menu>
+
+      <button
+        type="button"
+        class="user-trigger"
+        [matMenuTriggerFor]="userMenu"
+        aria-label="Open user menu"
+      >
+        <span class="avatar-placeholder">{{ userInitial() }}</span>
+        <span class="user-name">{{ user()?.displayName ?? 'User' }}</span>
+        <mat-icon class="user-menu-caret">expand_more</mat-icon>
+      </button>
+
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <div class="user-menu-header">
+          <p class="user-menu-name">{{ user()?.displayName ?? 'User' }}</p>
+          <p class="user-menu-email">{{ user()?.email ?? '' }}</p>
+        </div>
+        <mat-divider></mat-divider>
+        <button mat-menu-item type="button" (click)="logout()" [disabled]="loggingOut()">
+          <mat-icon>logout</mat-icon>
+          <span>{{ loggingOut() ? 'Signing out...' : 'Sign out' }}</span>
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <main class="shell-main">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
